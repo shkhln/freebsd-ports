@@ -1,6 +1,6 @@
---- sandbox/policy/freebsd/sandbox_freebsd.cc.orig	2026-11-22 05:29:41.137063000 +0000
-+++ sandbox/policy/freebsd/sandbox_freebsd.cc	2026-11-22 09:26:16.255194000 +0000
-@@ -0,0 +1,693 @@
+--- sandbox/policy/freebsd/sandbox_freebsd.cc.orig	2026-12-26 18:51:48.323360000 +0300
++++ sandbox/policy/freebsd/sandbox_freebsd.cc	2026-12-26 19:29:37.979006000 +0300
+@@ -0,0 +1,704 @@
 +// Copyright (c) 2012 The Chromium Authors. All rights reserved.
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -529,6 +529,8 @@
 +    }
 +    case sandbox::mojom::Sandbox::kRenderer: {
 +
++      //TODO: we don't allow renderer to mmap fonts, but it's still doing just that (smuggles them through IPC?)
++
 +      cap_rights_t rights;
 +      for (const auto& path : base::nix::GetXDGDataSearchLocations(env.get())) {
 +        sandbox_open_file(path.Append("mime/mime.cache"),
@@ -541,6 +543,15 @@
 +      sandbox_open_dir(data_dir .Append("fonts"),       &rights);
 +      sandbox_open_dir(localbase.Append("etc/fonts"),   &rights);
 +      sandbox_open_dir(localbase.Append("share/fonts"), &rights);
++
++      sandbox_open_dir(base::FilePath("/var/db/fontconfig"),
++        cap_rights_init(&rights, CAP_FSTATAT, CAP_MMAP_R));
++
++      base::CreateDirectory(cache_dir.Append("fontconfig"));
++
++      sandbox_open_dir(cache_dir.Append("fontconfig"),
++        cap_rights_init(&rights, CAP_CREATE, CAP_FSTATAT, CAP_MMAP_R,
++          CAP_UNLINKAT, CAP_WRITE));
 +
 +      break;
 +    }
